@@ -1,0 +1,56 @@
+version: "3.9"
+
+services:
+  # ── Nexum App ────────────────────────────────────────────────────────
+  nexum:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: nexum-app
+    restart: unless-stopped
+    ports:
+      - "3000:3000"
+    environment:
+      - NODE_ENV=production
+      - DATABASE_URL=file:/app/data/nexum.db
+      - NEXT_TELEMETRY_DISABLED=1
+    volumes:
+      - nexum-data:/app/data
+    networks:
+      - nexum-net
+    healthcheck:
+      test: ["CMD", "wget", "--spider", "-q", "http://localhost:3000"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 40s
+
+  # ── Caddy Reverse Proxy (HTTPS) ─────────────────────────────────────
+  caddy:
+    image: caddy:2-alpine
+    container_name: nexum-caddy
+    restart: unless-stopped
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy-data:/data
+      - caddy-config:/config
+    depends_on:
+      nexum:
+        condition: service_healthy
+    networks:
+      - nexum-net
+
+volumes:
+  nexum-data:
+    driver: local
+  caddy-data:
+    driver: local
+  caddy-config:
+    driver: local
+
+networks:
+  nexum-net:
+    driver: bridge

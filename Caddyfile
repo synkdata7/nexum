@@ -1,0 +1,35 @@
+# ── Nexum Production Caddyfile ────────────────────────────────────────
+# Replace "nexum.tudominio.com" with your actual domain.
+# Caddy will automatically obtain and renew SSL certificates via Let's Encrypt.
+# If you don't have a domain yet, use ":80" for HTTP only (no SSL).
+
+nexum.tudominio.com {
+	reverse_proxy nexum:3000 {
+		header_up Host {host}
+		header_up X-Forwarded-For {remote_host}
+		header_up X-Forwarded-Proto {scheme}
+		header_up X-Real-IP {remote_host}
+	}
+
+	# Security headers
+	header {
+		X-Content-Type-Options "nosniff"
+		X-Frame-Options "SAMEORIGIN"
+		Referrer-Policy "strict-origin-when-cross-origin"
+		-Server
+	}
+
+	# Compress responses
+	encode gzip zstd
+}
+
+# ── If you don't have a domain, uncomment this block instead ─────────
+# :80 {
+# 	reverse_proxy nexum:3000 {
+# 		header_up Host {host}
+# 		header_up X-Forwarded-For {remote_host}
+# 		header_up X-Forwarded-Proto {scheme}
+# 		header_up X-Real-IP {remote_host}
+# 	}
+# 	encode gzip zstd
+# }
